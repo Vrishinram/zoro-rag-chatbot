@@ -40,6 +40,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const progressBladeBar = document.getElementById("progress-blade-bar");
   const uploadStatusMsg = document.getElementById("upload-status-msg");
 
+  // DOM Elements - Lore Dossier Modal
+  const zoroDossierModal = document.getElementById("zoro-dossier-modal");
+  const dossierBtn = document.getElementById("dossier-btn");
+  const brandHeaderTrigger = document.getElementById("brand-header-trigger");
+  const closeDossierModalBtn = document.getElementById("close-dossier-modal-btn");
+
+  // DOM Elements - API Key Modal
+  const apiKeyModal = document.getElementById("api-key-modal");
+  const authKeyBtn = document.getElementById("auth-key-btn");
+  const closeKeyModalBtn = document.getElementById("close-key-modal-btn");
+  const saveKeyBtn = document.getElementById("save-key-btn");
+  const clearSavedKeyBtn = document.getElementById("clear-saved-key-btn");
+  const userApiKeyInput = document.getElementById("user-api-key-input");
+  const keyValidationFeedback = document.getElementById("key-validation-feedback");
+
   // Application State
   let socket = null;
   let isGenerating = false;
@@ -384,10 +399,39 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function getSavedApiKey() {
+    return (localStorage.getItem("zoro_api_key") || "").trim();
+  }
+
+  async function authFetch(url, options = {}) {
+    const key = getSavedApiKey();
+    const headers = new Headers(options.headers || {});
+    if (key) {
+      headers.set("X-API-Key", key);
+    }
+    const finalOptions = {
+      ...options,
+      headers: headers,
+    };
+    try {
+      const res = await fetch(url, finalOptions);
+      if (res.status === 401) {
+        openKeyModal("Blade blocked (401): Valid passkey required for this action.");
+      }
+      return res;
+    } catch (err) {
+      console.warn("authFetch network issue:", err);
+      throw err;
+    }
+  }
+
   function initWebSocket() {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const host = window.location.host;
-    const wsUrl = `${protocol}//${host}/ws`;
+    const key = getSavedApiKey();
+    const wsUrl = key
+      ? `${protocol}//${host}/ws?api_key=${encodeURIComponent(key)}`
+      : `${protocol}//${host}/ws`;
 
     updateStatus("connecting");
     socket = new WebSocket(wsUrl);
@@ -412,11 +456,21 @@ document.addEventListener("DOMContentLoaded", () => {
       updateStatus("offline");
     };
 
-    socket.onclose = () => {
-      console.warn("WebSocket closed. Reconnecting in 3s...");
+    socket.onclose = (event) => {
+      console.warn("WebSocket closed. Code:", event.code);
       updateStatus("offline");
       setTimeout(initWebSocket, 3000);
     };
+  }
+
+  function reconnectWebSocket() {
+    if (socket) {
+      try {
+        socket.onclose = null; // avoid double trigger
+        socket.close();
+      } catch (e) {}
+    }
+    initWebSocket();
   }
 
   function jsonParseSafe(str) {
@@ -487,6 +541,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentAvatarRing) {
           currentAvatarRing.classList.remove("streaming-aura");
           currentAvatarRing = null;
+        }
+        if (data.code === "AUTH_REQUIRED") {
+          openKeyModal("A valid API key is required to access Zoro's dojo.");
         }
         appendErrorMessage(message || "A clash interrupted the reply.");
         isGenerating = false;
@@ -970,7 +1027,7 @@ document.addEventListener("DOMContentLoaded", () => {
       progressBladeBar.style.width = "55%";
       uploadStatusMsg.textContent = `Embedding ${file.name} with nomic-embed-text into ChromaDB...`;
 
-      const response = await fetch("/api/documents/upload", {
+      const response = await authFetch("/api/documents/upload", {
         method: "POST",
         body: formData,
       });
@@ -1006,7 +1063,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function fetchDocuments() {
     try {
-      const res = await fetch("/api/documents");
+      const res = await authFetch("/api/documents");
       if (!res.ok) return;
       const data = await res.json();
       renderDocumentsList(data.documents || []);
@@ -1074,7 +1131,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       playSwordSlashSound();
       triggerScreenShake(2);
-      const res = await fetch(`/api/documents/${encodeURIComponent(fileName)}`, {
+      const res = await authFetch(`/api/documents/${encodeURIComponent(fileName)}`, {
         method: "DELETE",
       });
       if (res.ok) {
@@ -1093,7 +1150,7 @@ document.addEventListener("DOMContentLoaded", () => {
         playSwordSlashSound(0.7);
         triggerScreenShake(5);
         triggerScreenFlash();
-        const res = await fetch("/api/documents", { method: "DELETE" });
+        const res = await authFetch("/api/documents", { method: "DELETE" });
         if (res.ok) {
           fetchDocuments();
         }
@@ -1102,6 +1159,204 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  /* ==========================================================================
+     13. Zoro Lore Dossier & API Key Security Modals
+     ========================================================================== */
+
+  function openDossierModal() {
+    if (!zoroDossierModal) return;
+    zoroDossierModal.style.display = "flex";
+    playSwordSlashSound(1.2);
+    if (window.gsap) {
+      gsap.fromTo(
+        zoroDossierModal.querySelector(".dossier-card"),
+        { scale: 0.9, opacity: 0, y: 20 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }
+      );
+    }
+  }
+
+  function closeDossierModal() {
+    if (!zoroDossierModal) return;
+    if (window.gsap) {
+      gsap.to(zoroDossierModal.querySelector(".dossier-card"), {
+        scale: 0.92,
+        opacity: 0,
+        y: 15,
+        duration: 0.2,
+        ease: "power2.in",
+        onComplete: () => {
+          zoroDossierModal.style.display = "none";
+        },
+      });
+    } else {
+      zoroDossierModal.style.display = "none";
+    }
+  }
+
+  if (dossierBtn) {
+    dossierBtn.addEventListener("click", openDossierModal);
+  }
+
+  if (brandHeaderTrigger) {
+    brandHeaderTrigger.addEventListener("click", openDossierModal);
+  }
+
+  if (closeDossierModalBtn) {
+    closeDossierModalBtn.addEventListener("click", closeDossierModal);
+  }
+
+  if (zoroDossierModal) {
+    zoroDossierModal.addEventListener("click", (e) => {
+      if (e.target === zoroDossierModal) {
+        closeDossierModal();
+      }
+    });
+  }
+
+  // API Key Passkey Modal Handling
+  function openKeyModal(noticeText = "") {
+    if (!apiKeyModal) return;
+    const saved = getSavedApiKey();
+    if (userApiKeyInput) {
+      userApiKeyInput.value = saved;
+    }
+    if (keyValidationFeedback) {
+      if (noticeText) {
+        keyValidationFeedback.style.display = "block";
+        keyValidationFeedback.className = "key-feedback error";
+        keyValidationFeedback.textContent = noticeText;
+      } else {
+        keyValidationFeedback.style.display = "none";
+      }
+    }
+    apiKeyModal.style.display = "flex";
+    playSwordSlashSound(1.0);
+    if (window.gsap) {
+      gsap.fromTo(
+        apiKeyModal.querySelector(".modal-card"),
+        { scale: 0.9, opacity: 0, y: 20 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }
+      );
+    }
+    setTimeout(() => {
+      if (userApiKeyInput) userApiKeyInput.focus();
+    }, 120);
+  }
+
+  function closeKeyModal() {
+    if (!apiKeyModal) return;
+    if (window.gsap) {
+      gsap.to(apiKeyModal.querySelector(".modal-card"), {
+        scale: 0.92,
+        opacity: 0,
+        y: 15,
+        duration: 0.2,
+        ease: "power2.in",
+        onComplete: () => {
+          apiKeyModal.style.display = "none";
+        },
+      });
+    } else {
+      apiKeyModal.style.display = "none";
+    }
+  }
+
+  if (authKeyBtn) {
+    authKeyBtn.addEventListener("click", () => openKeyModal());
+  }
+
+  if (closeKeyModalBtn) {
+    closeKeyModalBtn.addEventListener("click", closeKeyModal);
+  }
+
+  if (apiKeyModal) {
+    apiKeyModal.addEventListener("click", (e) => {
+      if (e.target === apiKeyModal) {
+        closeKeyModal();
+      }
+    });
+  }
+
+  if (saveKeyBtn) {
+    saveKeyBtn.addEventListener("click", async () => {
+      const val = (userApiKeyInput ? userApiKeyInput.value : "").trim();
+      try {
+        const testRes = await fetch("/api/auth/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ api_key: val }),
+        });
+        const resData = await testRes.json();
+        if (resData.valid) {
+          if (val) {
+            localStorage.setItem("zoro_api_key", val);
+          } else {
+            localStorage.removeItem("zoro_api_key");
+          }
+          if (keyValidationFeedback) {
+            keyValidationFeedback.style.display = "block";
+            keyValidationFeedback.className = "key-feedback success";
+            keyValidationFeedback.textContent = resData.message || "Passkey saved!";
+          }
+          playSwordSlashSound(1.4);
+          triggerScreenFlash();
+          setTimeout(() => {
+            closeKeyModal();
+            reconnectWebSocket();
+            fetchDocuments();
+          }, 700);
+        } else {
+          if (keyValidationFeedback) {
+            keyValidationFeedback.style.display = "block";
+            keyValidationFeedback.className = "key-feedback error";
+            keyValidationFeedback.textContent = resData.message || "Invalid passkey!";
+          }
+          triggerScreenShake(4);
+        }
+      } catch (err) {
+        if (keyValidationFeedback) {
+          keyValidationFeedback.style.display = "block";
+          keyValidationFeedback.className = "key-feedback error";
+          keyValidationFeedback.textContent = "Could not verify passkey with server.";
+        }
+      }
+    });
+  }
+
+  if (clearSavedKeyBtn) {
+    clearSavedKeyBtn.addEventListener("click", () => {
+      localStorage.removeItem("zoro_api_key");
+      if (userApiKeyInput) userApiKeyInput.value = "";
+      if (keyValidationFeedback) {
+        keyValidationFeedback.style.display = "block";
+        keyValidationFeedback.className = "key-feedback info";
+        keyValidationFeedback.textContent = "Passkey cleared from this browser.";
+      }
+      playSwordSlashSound(0.8);
+      setTimeout(() => {
+        closeKeyModal();
+        reconnectWebSocket();
+        fetchDocuments();
+      }, 500);
+    });
+  }
+
+  // Keyboard shortcut: Escape to close modals
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (zoroDossierModal && zoroDossierModal.style.display !== "none") {
+        closeDossierModal();
+      }
+      if (apiKeyModal && apiKeyModal.style.display !== "none") {
+        closeKeyModal();
+      }
+      if (scrollsDrawer && scrollsDrawer.classList.contains("open")) {
+        closeScrollsDrawer();
+      }
+    }
+  });
 
   function formatBytes(bytes) {
     if (!bytes || bytes === 0) return "0 B";

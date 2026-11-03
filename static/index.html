@@ -28,7 +28,6 @@
     <div class="intro-content" id="intro-content">
       <div class="intro-emblem-wrap">
         <svg class="intro-swords-svg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Outer Gold Crest Circle -->
           <circle cx="100" cy="100" r="90" stroke="#d4af37" stroke-width="2.5" stroke-dasharray="8 4" opacity="0.8" />
           <circle cx="100" cy="100" r="82" stroke="#2ecc71" stroke-width="1.5" opacity="0.6" />
           
@@ -109,8 +108,8 @@
     <!-- Header Bar -->
     <header class="app-header">
       <div class="header-left">
-        <!-- Logo with Three Crossed Swords SVG -->
-        <div class="zoro-brand">
+        <!-- Logo with Three Crossed Swords SVG (Clickable for Lore Dossier) -->
+        <div class="zoro-brand" id="brand-header-trigger" title="View Zoro's Character Profile & Swords Dossier">
           <div class="brand-crest" id="header-crest">
             <svg class="header-swords-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="24" cy="24" r="22" stroke="#d4af37" stroke-width="1.2" opacity="0.7" />
@@ -128,18 +127,30 @@
               <span class="brand-name">ZORO</span>
               <span class="badge-tag">RAG DOJO</span>
             </div>
-            <span class="brand-tagline">Straw Hat Swordsman &bull; Local Ollama + ChromaDB</span>
+            <span class="brand-tagline">Straw Hat Swordsman &bull; 1,111,000,000 Berries</span>
           </div>
         </div>
       </div>
 
       <div class="header-right">
-        <!-- Live Ollama Status Badge -->
-        <div class="status-pill" id="ollama-status-pill" title="Ollama Server Status">
+        <!-- Live Ollama / Provider Status Badge -->
+        <div class="status-pill" id="ollama-status-pill" title="Server & LLM Engine Status">
           <span class="status-dot pulse" id="status-dot"></span>
           <span class="status-text" id="status-text">CONNECTING...</span>
           <span class="model-tag" id="status-model">llama3.2</span>
         </div>
+
+        <!-- Zoro Dossier & Swords Modal Button -->
+        <button id="dossier-btn" class="icon-action-btn dossier-toggle-btn" title="Zoro Lore & Swords Dossier" aria-label="Zoro Lore">
+          <span class="btn-kanji">剣</span>
+        </button>
+
+        <!-- API Key & Access Security Modal Button -->
+        <button id="auth-key-btn" class="icon-action-btn" title="API Key / Passkey Settings" aria-label="API Key Settings">
+          <svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-2-2l2 2M3 13a4 4 0 1 0 4-4 4 4 0 0 0-4 4zm4 0h14m-5-3v6m-4-6v6"></path>
+          </svg>
+        </button>
 
         <!-- Scrolls / RAG Knowledge Drawer Toggle Button -->
         <button id="scrolls-drawer-btn" class="scrolls-btn" title="Open Ship Scrolls & Knowledge Base" aria-label="Open Scrolls">
@@ -219,8 +230,8 @@
             </div>
             <div class="bubble-content markdown-body">
               <p>You made it to the deck, crewmate.</p>
-              <p>Hand over your <strong>PDF documents or Excel spreadsheets</strong> using the <strong>SCROLLS</strong> button above or the clip below. I'll commit the intel to memory and cut straight to the facts.</p>
-              <p>And if what you're asking isn't written in the scrolls? I'll tell you straight—no guessing, no fabricated fairy tales. What's on your mind?</p>
+              <p>I am <strong>Roronoa Zoro</strong>, swordsman of the Straw Hat crew. My bounty sits at <strong>1,111,000,000 Berries</strong>. I wield <strong>Wado Ichimonji</strong>, the cursed blade <strong>Sandai Kitetsu</strong>, and the Great Grade blade <strong>Enma</strong>.</p>
+              <p>Hand over your <strong>PDF documents or Excel spreadsheets</strong> via the <strong>SCROLLS</strong> button above or the clip below. I'll commit the intel to memory and cut straight to the truth. And if what you're asking isn't in the scrolls? I'll say so plain. What's on your mind?</p>
             </div>
             <div class="bubble-slash-accent" aria-hidden="true"></div>
           </div>
@@ -262,27 +273,32 @@
         </div>
       </div>
 
-      <!-- Quick Prompt Starters / Crew Commands -->
+      <!-- Quick Prompt Starters / Crew Commands & Zoro Lore -->
       <div class="prompt-chips-bar" id="prompt-chips">
-        <span class="chips-label">CREW ORDERS:</span>
+        <span class="chips-label">CREW ORDERS & LORE:</span>
+        <button class="chip-btn" data-prompt="Zoro, tell me in detail about your three swords: Wado Ichimonji, Sandai Kitetsu, and Enma.">
+          <span class="chip-icon">&#9876;</span> The Three Blades
+        </button>
+        <button class="chip-btn" data-prompt="What really happened at Thriller Bark after Luffy defeated Moria?">
+          <span class="chip-icon">&#129656;</span> Thriller Bark
+        </button>
         <button class="chip-btn" data-prompt="What key information is recorded in the uploaded scrolls? Summarize the main points.">
           <span class="chip-icon">&#128220;</span> Summarize Scrolls
         </button>
-        <button class="chip-btn" data-prompt="Search the documents for any numbers, totals, or financial figures.">
-          <span class="chip-icon">&#128202;</span> Extract Data & Figures
-        </button>
         <button class="chip-btn" data-prompt="Give me a brutal swordsman workout routine for strength and focus.">
-          <span class="chip-icon">&#9876;</span> 1000-Rep Workout
+          <span class="chip-icon">&#128170;</span> 10,000kg Workout
         </button>
         <button class="chip-btn" data-prompt="Zoro, which direction is North? How do we navigate back to the Thousand Sunny?">
           <span class="chip-icon">&#129517;</span> Ask for Directions
+        </button>
+        <button class="chip-btn" data-prompt="What is your honest opinion of Sanji the Cook?">
+          <span class="chip-icon">&#127858;</span> The Curly Cook
         </button>
       </div>
 
       <!-- Input Bar Section -->
       <div class="chat-input-bar">
         <div class="input-scabbard-box">
-          <!-- Quick Attach File Button -->
           <button id="quick-attach-btn" class="quick-attach-btn" title="Upload PDF or Excel Scroll (Max 20MB)" aria-label="Upload Document">
             <svg class="attach-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
@@ -294,12 +310,11 @@
             id="chat-textarea"
             class="chat-input"
             rows="1"
-            placeholder="Ask Zoro about your scrolls, tactics, or code... (Enter to send, Shift+Enter for newline)"
+            placeholder="Ask Zoro about your scrolls, swordsman lore, or code... (Enter to send)"
             aria-label="Message Zoro"
           ></textarea>
 
           <div class="input-actions">
-            <!-- Send Button with Sword Slash Animation & Screen Shake -->
             <button id="send-btn" class="send-blade-btn" title="Slash to Send" aria-label="Send Message">
               <span class="btn-slash-beam" aria-hidden="true"></span>
               <svg class="send-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -313,7 +328,7 @@
         </div>
 
         <div class="input-hint">
-          <span class="hint-text">Powered by <strong>Ollama (llama3.2 + nomic-embed-text)</strong> &bull; Persistent <strong>ChromaDB</strong> &bull; 100% Local</span>
+          <span class="hint-text">Powered by <strong>Ollama (llama3.2 + nomic-embed-text)</strong> &bull; Persistent <strong>ChromaDB</strong> &bull; API Key Protected</span>
         </div>
       </div>
     </main>
@@ -339,7 +354,6 @@
       <button id="close-drawer-btn" class="close-drawer-btn" title="Close Scrolls Drawer" aria-label="Close">&times;</button>
     </div>
 
-    <!-- Drag & Drop Upload Zone -->
     <div class="drawer-body">
       <div id="drop-zone" class="drop-zone">
         <input type="file" id="drawer-file-input" accept=".pdf,.xlsx,.xls,.csv" style="display: none;" />
@@ -353,7 +367,6 @@
           <p class="drop-sub-text">Drag & drop <strong>PDF, Excel (.xlsx, .xls), or CSV</strong> files here, or <span class="browse-link">browse</span></p>
           <span class="drop-limit-badge">Max 20MB per scroll</span>
         </div>
-        <!-- Ingestion Progress Blade Overlay -->
         <div id="upload-progress-box" class="upload-progress-box" style="display: none;">
           <div class="progress-blade-wrap">
             <div id="progress-blade-bar" class="progress-blade-bar"></div>
@@ -362,7 +375,6 @@
         </div>
       </div>
 
-      <!-- Ingested Documents List Section -->
       <div class="documents-section">
         <div class="section-title-bar">
           <span class="section-heading">INDEXED SCROLLS (<span id="doc-count-num">0</span>)</span>
@@ -375,7 +387,6 @@
         </div>
 
         <div id="documents-list" class="documents-list">
-          <!-- Dynamically populated or empty state -->
           <div class="empty-docs-state" id="empty-docs-state">
             <div class="empty-swords-icon">⚔️</div>
             <p class="empty-quote">"No scrolls stowed aboard yet. Hand over your logs or spreadsheets so I can study the terrain."</p>
@@ -384,6 +395,169 @@
       </div>
     </div>
   </aside>
+
+  <!-- Zoro Lore & Character Dossier Modal -->
+  <div id="zoro-dossier-modal" class="modal-overlay" role="dialog" aria-modal="true" style="display: none;">
+    <div class="modal-card dossier-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon">⚔️</span>
+          <div>
+            <h3 class="modal-title">RORONOA ZORO — PIRATE HUNTER</h3>
+            <span class="modal-subtitle">First Mate &bull; Straw Hat Pirates &bull; Master of Santoryu</span>
+          </div>
+        </div>
+        <button id="close-dossier-modal-btn" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div class="modal-body dossier-body">
+        <!-- Bounty & Epithet Header -->
+        <div class="bounty-banner">
+          <div class="bounty-sub">DEAD OR ALIVE</div>
+          <div class="bounty-amount">&#8383; 1,111,000,000</div>
+          <div class="bounty-meta">MARINE HEADQUARTERS REWARD &bull; "KING OF HELL"</div>
+        </div>
+
+        <!-- The Three Katanas (Santoryu) -->
+        <div class="dossier-section">
+          <h4 class="dossier-section-title"><span class="title-gold">THE THREE BLADES</span> (三刀流)</h4>
+          <div class="swords-grid">
+            <!-- Wado Ichimonji -->
+            <div class="sword-spec-card wado-card">
+              <div class="sword-spec-header">
+                <span class="sword-badge white-badge">GREAT GRADE (大業物)</span>
+                <span class="sword-kanji">和道一文字</span>
+              </div>
+              <h5 class="sword-spec-name">Wado Ichimonji</h5>
+              <p class="sword-spec-desc">
+                Crafted by legendary swordsmith <strong>Shimotsuki Kozaburo</strong>. Inherited from childhood rival <strong>Kuina</strong>.
+                Pure white tsuka with a gold circular tsuba. Held firmly in Zoro's teeth during Santoryu execution. Symbolizes his sacred vow to become the World's Greatest Swordsman.
+              </p>
+            </div>
+
+            <!-- Sandai Kitetsu -->
+            <div class="sword-spec-card kitetsu-card">
+              <div class="sword-spec-header">
+                <span class="sword-badge red-badge">GRADE BLADE (業物)</span>
+                <span class="sword-kanji">三代鬼徹</span>
+              </div>
+              <h5 class="sword-spec-name">Sandai Kitetsu</h5>
+              <p class="sword-spec-desc">
+                Forged by <strong>Kozuki Sukiyaki</strong> (Tenguyama Hitetsu) in Wano. A cursed blade notorious for slaying its wielders.
+                Acquired in Loguetown after Zoro tested his luck by spinning it in the air above his outstretched arm without a scratch.
+              </p>
+            </div>
+
+            <!-- Enma -->
+            <div class="sword-spec-card enma-card">
+              <div class="sword-spec-header">
+                <span class="sword-badge purple-badge">GREAT GRADE (大業物)</span>
+                <span class="sword-kanji">閻魔</span>
+              </div>
+              <h5 class="sword-spec-name">Enma (King of Hell)</h5>
+              <p class="sword-spec-desc">
+                The legendary masterpiece forged by <strong>Shimotsuki Kozaburo</strong>, formerly wielded by <strong>Kozuki Oden</strong>.
+                Reputed to "cut through to the bottom of hell," it forcibly draws out immense Ryuo/Conqueror's Haki in blazing emerald flames. One of the only weapons to permanently scar Kaido.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Combat Katas & Philosophy -->
+        <div class="dossier-section">
+          <h4 class="dossier-section-title"><span class="title-gold">SIGNATURE KATAS</span> & MARTIAL CODE</h4>
+          <div class="techniques-list">
+            <div class="technique-item">
+              <span class="tech-name">Rengoku Oni Giri (煉獄鬼斬り)</span>
+              <span class="tech-desc">A refined purgatory demon-slash moving faster than the eye can track, cleaving through steel and dragon scales.</span>
+            </div>
+            <div class="technique-item">
+              <span class="tech-name">Kiki Kyutoryu: Asura (鬼気九刀流 阿修羅)</span>
+              <span class="tech-desc">Manifests the dark spiritual manifestation of a three-faced, six-armed demon god, executing nine-blade simultaneous strikes.</span>
+            </div>
+            <div class="technique-item">
+              <span class="tech-name">Sanzen Sekai (三・千・世・界)</span>
+              <span class="tech-desc">"Three Thousand Worlds" — Spins two blades at sonic velocity before dashing forward with a cataclysmic slice.</span>
+            </div>
+            <div class="technique-item">
+              <span class="tech-name">King of Hell, Three-Sword Serpent (閻王三刀流)</span>
+              <span class="tech-desc">Infuses advanced Conqueror's Haki into all three blades to slay King the Wildfire atop Onigashima.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Creed & Quirks -->
+        <div class="dossier-section">
+          <h4 class="dossier-section-title"><span class="title-gold">CREED & QUIRKS</span></h4>
+          <div class="quirks-grid">
+            <div class="quirk-pill">
+              <span class="quirk-icon">🧭</span>
+              <div>
+                <strong>Directional Curse:</strong> Zero sense of direction. Can run full speed in the opposite direction in a straight hallway.
+              </div>
+            </div>
+            <div class="quirk-pill">
+              <span class="quirk-icon">🍶</span>
+              <div>
+                <strong>Master-Grade Sake:</strong> Voracious appetite for strong drink. Never gets drunk on duty.
+              </div>
+            </div>
+            <div class="quirk-pill">
+              <span class="quirk-icon">🏋️</span>
+              <div>
+                <strong>Extreme Discipline:</strong> Trains constantly in the crow's nest with multi-ton iron weights.
+              </div>
+            </div>
+            <div class="quirk-pill">
+              <span class="quirk-icon">🩸</span>
+              <div>
+                <strong>"Nothing Happened":</strong> Took all of Luffy's mortal exhaustion and agony from Bartholomew Kuma at Thriller Bark without a single regret.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Key & Passkey Settings Modal -->
+  <div id="api-key-modal" class="modal-overlay" role="dialog" aria-modal="true" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon">🗝️</span>
+          <div>
+            <h3 class="modal-title">DOJO PASSKEY & API KEY</h3>
+            <span class="modal-subtitle">Access Protection & Cloud LLM Provider</span>
+          </div>
+        </div>
+        <button id="close-key-modal-btn" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          If this instance was installed through GitHub with an <strong>API_KEY</strong> set in <code>.env</code> to protect access, enter the passkey below.
+        </p>
+        <div class="modal-input-wrap">
+          <label for="user-api-key-input" class="modal-label">PASSKEY / API KEY</label>
+          <input type="password" id="user-api-key-input" class="modal-input" placeholder="Enter your passkey or API key..." autocomplete="off" />
+        </div>
+        <div id="key-validation-feedback" class="key-feedback" style="display: none;"></div>
+
+        <div class="key-instructions">
+          <strong>GitHub Installation Guide:</strong>
+          <ul>
+            <li><strong>Local Mode:</strong> Leave <code>API_KEY=</code> blank in <code>.env</code> for open local access.</li>
+            <li><strong>Protected Mode:</strong> Set <code>API_KEY=your_secret</code> in <code>.env</code> to require authentication.</li>
+            <li><strong>No GPU / Cloud Mode:</strong> Set <code>LLM_PROVIDER=groq</code> and <code>GROQ_API_KEY=gsk_...</code> to run Llama 3.2 in the cloud.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="save-key-btn" class="modal-save-btn">SAVE PASSKEY</button>
+        <button id="clear-saved-key-btn" class="modal-clear-btn">CLEAR KEY</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Drawer Backdrop Overlay -->
   <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>

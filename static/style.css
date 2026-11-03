@@ -1662,3 +1662,462 @@ body {
   color: #ffffff;
   transform: translateY(-1px);
 }
+
+/* ==========================================================================
+   Zoro Character Dossier & Lore Modal Styles
+   ========================================================================== */
+
+.dossier-toggle-btn {
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: var(--gold-accent);
+  font-family: var(--font-display);
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+}
+
+.dossier-toggle-btn:hover {
+  background: rgba(212, 175, 55, 0.25);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 15px var(--gold-glow);
+  transform: translateY(-1px);
+}
+
+.btn-kanji {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* Modal Overlay & Base Card */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: modalFadeIn 0.25s ease forwards;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  background: #0d1711;
+  border: 1px solid rgba(46, 204, 113, 0.35);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(46, 204, 113, 0.18);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes modalScaleUp {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.dossier-card {
+  max-width: 780px;
+  max-height: 88vh;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: rgba(8, 14, 10, 0.85);
+  border-bottom: 1px solid rgba(46, 204, 113, 0.2);
+}
+
+.modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-icon {
+  font-size: 1.4rem;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.modal-subtitle {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  display: block;
+}
+
+.modal-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.6rem;
+  cursor: pointer;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.modal-close-btn:hover {
+  color: #ff6b6b;
+  transform: rotate(90deg);
+}
+
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dossier-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Bounty Banner */
+.bounty-banner {
+  background: radial-gradient(circle, #241a0d 0%, #120e06 100%);
+  border: 1.5px solid var(--gold-accent);
+  border-radius: var(--radius-sm);
+  padding: 14px 20px;
+  text-align: center;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(212, 175, 55, 0.15);
+}
+
+.bounty-sub {
+  font-family: var(--font-hero);
+  font-size: 1rem;
+  letter-spacing: 0.3em;
+  color: var(--gold-accent);
+  line-height: 1;
+}
+
+.bounty-amount {
+  font-family: var(--font-hero);
+  font-size: 2.8rem;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow: 0 0 15px var(--gold-glow);
+  line-height: 1.1;
+  margin: 4px 0;
+}
+
+.bounty-meta {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* Dossier Section Headings */
+.dossier-section-title {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+  margin-bottom: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(46, 204, 113, 0.2);
+}
+
+.title-gold {
+  color: var(--gold-accent);
+}
+
+/* The Three Swords Grid */
+.swords-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.sword-spec-card {
+  background: rgba(14, 25, 18, 0.8);
+  border: 1px solid rgba(46, 204, 113, 0.22);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.25s ease;
+}
+
+.sword-spec-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+
+.wado-card {
+  border-left: 3px solid #f8fafc;
+}
+
+.kitetsu-card {
+  border-left: 3px solid #e74c3c;
+}
+
+.enma-card {
+  border-left: 3px solid #2ecc71;
+}
+
+.sword-spec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sword-badge {
+  font-family: var(--font-code);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+}
+
+.white-badge {
+  background: rgba(248, 250, 252, 0.15);
+  color: #f8fafc;
+  border: 1px solid rgba(248, 250, 252, 0.4);
+}
+
+.red-badge {
+  background: rgba(231, 76, 60, 0.15);
+  color: #ff6b6b;
+  border: 1px solid rgba(231, 76, 60, 0.4);
+}
+
+.purple-badge {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.4);
+}
+
+.sword-kanji {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.sword-spec-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: #ffffff;
+}
+
+.sword-spec-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sword-spec-desc strong {
+  color: #e2f0e7;
+}
+
+/* Katas & Techniques */
+.techniques-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.technique-item {
+  background: rgba(14, 25, 18, 0.6);
+  border: 1px solid rgba(144, 164, 174, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+
+.tech-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--zoro-green);
+  margin-bottom: 2px;
+}
+
+.tech-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Quirks 2x2 Grid */
+.quirks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.quirk-pill {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(18, 30, 23, 0.6);
+  border: 1px solid rgba(46, 204, 113, 0.2);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.quirk-pill strong {
+  color: #ffffff;
+}
+
+.quirk-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ==========================================================================
+   API Key / Passkey Modal Styles
+   ========================================================================== */
+
+.modal-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.modal-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.modal-label {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--gold-accent);
+  font-weight: 700;
+}
+
+.modal-input {
+  background: #080f0a;
+  border: 1px solid rgba(46, 204, 113, 0.35);
+  border-radius: var(--radius-sm);
+  color: #ffffff;
+  padding: 10px 14px;
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.modal-input:focus {
+  border-color: var(--zoro-green);
+  box-shadow: 0 0 15px rgba(46, 204, 113, 0.3);
+}
+
+.key-feedback {
+  font-size: 0.78rem;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  font-family: var(--font-code);
+}
+
+.key-feedback.success {
+  background: rgba(46, 204, 113, 0.15);
+  border: 1px solid var(--zoro-green);
+  color: #a7f3d0;
+}
+
+.key-feedback.error {
+  background: rgba(231, 76, 60, 0.15);
+  border: 1px solid #e74c3c;
+  color: #fca5a5;
+}
+
+.key-instructions {
+  background: rgba(14, 25, 18, 0.6);
+  border: 1px solid rgba(144, 164, 174, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.key-instructions strong {
+  color: #ffffff;
+}
+
+.key-instructions ul {
+  margin: 6px 0 0 16px;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  background: rgba(8, 14, 10, 0.85);
+  border-top: 1px solid rgba(46, 204, 113, 0.2);
+}
+
+.modal-save-btn {
+  background: linear-gradient(135deg, #1e8f4e, #114e2b);
+  border: 1px solid var(--zoro-green);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(46, 204, 113, 0.25);
+  transition: all 0.2s ease;
+}
+
+.modal-save-btn:hover {
+  background: linear-gradient(135deg, #2ecc71, #1e8f4e);
+  box-shadow: 0 0 18px var(--zoro-green-glow);
+}
+
+.modal-clear-btn {
+  background: transparent;
+  border: 1px solid rgba(144, 164, 174, 0.25);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-clear-btn:hover {
+  color: #ff6b6b;
+  border-color: rgba(231, 76, 60, 0.4);
+}

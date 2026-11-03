@@ -1,26 +1,41 @@
-"""FastAPI application with WebSocket streaming and RAG document management for Zoro."""
+"""FastAPI application with WebSocket streaming, RAG pipeline, and API Key Security for Zoro."""
 
 import json
 import logging
-import shutil
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import httpx
 import ollama
-from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import (
+    API_KEY,
     ASSISTANT_NAME,
     EMBED_MODEL,
+    GROQ_API_KEY,
     KNOWLEDGE_DIR,
+    LLM_PROVIDER,
     MAX_HISTORY,
     MAX_UPLOAD_MB,
     MODEL_NAME,
     OLLAMA_HOST,
+    OPENAI_API_KEY,
     PROJECT_ROOT,
     TOP_K,
 )
@@ -35,8 +50,8 @@ logger = logging.getLogger("zoro-main")
 
 app = FastAPI(
     title="Zoro - Santoryu AI Assistant & RAG Dojo",
-    description="Local RAG chatbot powered by Ollama llama3.2, nomic-embed-text, and ChromaDB.",
-    version="2.0.0",
+    description="Local & Cloud RAG chatbot powered by Ollama llama3.2 / Groq with API key access control.",
+    version="2.1.0",
 )
 
 app.add_middleware(
@@ -52,6 +67,28 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+def require_api_key(
+    request: Request,
+    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
+    query_key: Optional[str] = Query(None, alias="api_key"),
+) -> bool:
+    """Validate API key if configured. If API_KEY is empty, allows open local access."""
+    if not API_KEY:
+        return True
+
+    auth_header = request.headers.get("Authorization", "")
+    bearer_token = auth_header.replace("Bearer ", "").strip() if auth_header.startswith("Bearer ") else ""
+
+    provided_key = (x_api_key or query_key or bearer_token or "").strip()
+    if provided_key != API_KEY:
+        logger.warning("Unauthorized access attempt from %s", request.client.host if request.client else "unknown")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Blade blocked: Invalid or missing API key. Provide X-API-Key header or ?api_key query parameter.",
+        )
+    return True
+
+
 @app.get("/")
 async def serve_index() -> FileResponse:
     """Serve the single-page chat application interface."""
@@ -59,9 +96,62 @@ async def serve_index() -> FileResponse:
     return FileResponse(index_file)
 
 
+@app.get("/api/auth/status")
+async def get_auth_status() -> Dict[str, Any]:
+    """Report whether an API key is required to access this instance."""
+    return {
+        "auth_required": bool(API_KEY),
+        "llm_provider": LLM_PROVIDER,
+        "has_groq_key": bool(GROQ_API_KEY),
+        "has_openai_key": bool(OPENAI_API_KEY),
+    }
+
+
+@app.post("/api/auth/verify")
+async def verify_key(payload: Dict[str, str]) -> Dict[str, Any]:
+    """Verify an API key submitted from the client settings UI."""
+    key = payload.get("api_key", "").strip()
+    if not API_KEY:
+        return {"valid": True, "message": "No API key required on this local dojo."}
+    if key == API_KEY:
+        return {"valid": True, "message": "Access granted. Welcome aboard, crewmate."}
+    return {"valid": False, "message": "Invalid passkey. Blade deflected."}
+
+
 @app.get("/api/status")
-async def check_status() -> Dict[str, Any]:
-    """Check Ollama connectivity, model readiness, and knowledge base stats."""
+async def check_status(authenticated: bool = Depends(require_api_key)) -> Dict[str, Any]:
+    """Check LLM and Vector DB connectivity and readiness."""
+    total_chunks = vectorstore.collection.count()
+    docs = vectorstore.list_documents()
+
+    if LLM_PROVIDER == "groq":
+        return {
+            "status": "online" if GROQ_API_KEY else "key_missing",
+            "provider": "groq",
+            "configured_model": "llama-3.2-3b-preview",
+            "embed_model": EMBED_MODEL,
+            "llm_ready": bool(GROQ_API_KEY),
+            "embed_ready": True,
+            "auth_required": bool(API_KEY),
+            "total_documents": len(docs),
+            "total_chunks": total_chunks,
+            "assistant_name": ASSISTANT_NAME,
+        }
+    elif LLM_PROVIDER == "openai":
+        return {
+            "status": "online" if OPENAI_API_KEY else "key_missing",
+            "provider": "openai",
+            "configured_model": "gpt-4o-mini",
+            "embed_model": EMBED_MODEL,
+            "llm_ready": bool(OPENAI_API_KEY),
+            "embed_ready": True,
+            "auth_required": bool(API_KEY),
+            "total_documents": len(docs),
+            "total_chunks": total_chunks,
+            "assistant_name": ASSISTANT_NAME,
+        }
+
+    # Default Local Ollama
     client = ollama.AsyncClient(host=OLLAMA_HOST)
     try:
         models_data = await client.list()
@@ -81,16 +171,15 @@ async def check_status() -> Dict[str, Any]:
         llm_ready = any(MODEL_NAME in m or m.startswith(MODEL_NAME) for m in available_models)
         embed_ready = any(EMBED_MODEL in m or m.startswith(EMBED_MODEL) for m in available_models)
 
-        total_chunks = vectorstore.collection.count()
-        docs = vectorstore.list_documents()
-
         return {
             "status": "online" if (llm_ready and embed_ready) else "degraded",
+            "provider": "ollama",
             "ollama_host": OLLAMA_HOST,
             "configured_model": MODEL_NAME,
             "embed_model": EMBED_MODEL,
             "llm_ready": llm_ready,
             "embed_ready": embed_ready,
+            "auth_required": bool(API_KEY),
             "available_models": available_models,
             "total_documents": len(docs),
             "total_chunks": total_chunks,
@@ -100,15 +189,17 @@ async def check_status() -> Dict[str, Any]:
         logger.warning("Status check failed: %s", exc)
         return {
             "status": "offline",
+            "provider": "ollama",
             "ollama_host": OLLAMA_HOST,
             "configured_model": MODEL_NAME,
             "embed_model": EMBED_MODEL,
             "llm_ready": False,
             "embed_ready": False,
+            "auth_required": bool(API_KEY),
             "error": str(exc),
             "assistant_name": ASSISTANT_NAME,
-            "total_documents": len(vectorstore.list_documents()),
-            "total_chunks": vectorstore.collection.count(),
+            "total_documents": len(docs),
+            "total_chunks": total_chunks,
         }
 
 
@@ -118,7 +209,10 @@ async def check_status() -> Dict[str, Any]:
 
 
 @app.post("/api/documents/upload")
-async def upload_document(file: UploadFile = File(...)) -> Dict[str, Any]:
+async def upload_document(
+    file: UploadFile = File(...),
+    authenticated: bool = Depends(require_api_key),
+) -> Dict[str, Any]:
     """Upload and ingest a PDF, Excel, or CSV document into the RAG vector store."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename provided.")
@@ -132,14 +226,13 @@ async def upload_document(file: UploadFile = File(...)) -> Dict[str, Any]:
             detail=f"Unsupported scroll type '{suffix}'. Zoro only reads PDF, Excel (.xlsx, .xls), and CSV files.",
         )
 
-    # Check file size limit
     target_path = KNOWLEDGE_DIR / clean_filename
     size_bytes = 0
     max_bytes = MAX_UPLOAD_MB * 1024 * 1024
 
     try:
         with target_path.open("wb") as buffer:
-            while chunk := await file.read(1024 * 64):  # 64KB chunks
+            while chunk := await file.read(1024 * 64):
                 size_bytes += len(chunk)
                 if size_bytes > max_bytes:
                     target_path.unlink(missing_ok=True)
@@ -154,7 +247,6 @@ async def upload_document(file: UploadFile = File(...)) -> Dict[str, Any]:
         logger.error("Failed to save uploaded file: %s", exc)
         raise HTTPException(status_code=500, detail=f"Failed to store file: {exc}")
 
-    # Process ingestion
     try:
         result = ingest_file(target_path)
         return {
@@ -167,7 +259,6 @@ async def upload_document(file: UploadFile = File(...)) -> Dict[str, Any]:
         }
     except Exception as exc:
         logger.exception("Failed to ingest document '%s': %s", clean_filename, exc)
-        # Clean up failed file
         target_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=500,
@@ -176,7 +267,7 @@ async def upload_document(file: UploadFile = File(...)) -> Dict[str, Any]:
 
 
 @app.get("/api/documents")
-async def get_documents() -> Dict[str, Any]:
+async def get_documents(authenticated: bool = Depends(require_api_key)) -> Dict[str, Any]:
     """Retrieve list of currently ingested documents in the knowledge base."""
     docs = vectorstore.list_documents()
     return {
@@ -187,7 +278,10 @@ async def get_documents() -> Dict[str, Any]:
 
 
 @app.delete("/api/documents/{file_name}")
-async def delete_document(file_name: str) -> Dict[str, Any]:
+async def delete_document(
+    file_name: str,
+    authenticated: bool = Depends(require_api_key),
+) -> Dict[str, Any]:
     """Delete a document and all its indexed chunks from ChromaDB and disk."""
     clean_name = Path(file_name).name
     deleted_chunks = vectorstore.delete_document(clean_name)
@@ -200,10 +294,9 @@ async def delete_document(file_name: str) -> Dict[str, Any]:
 
 
 @app.delete("/api/documents")
-async def clear_all_documents() -> Dict[str, Any]:
+async def clear_all_documents(authenticated: bool = Depends(require_api_key)) -> Dict[str, Any]:
     """Wipe all documents and vector embeddings from the knowledge base."""
     vectorstore.clear_all()
-    # Also clean knowledge directory
     for item in KNOWLEDGE_DIR.iterdir():
         if item.is_file():
             try:
@@ -217,14 +310,33 @@ async def clear_all_documents() -> Dict[str, Any]:
 
 
 # ==============================================================================
-# Real-Time WebSocket Streaming Endpoint with RAG
+# Real-Time WebSocket Streaming Endpoint with Authentication
 # ==============================================================================
 
 
 @app.websocket("/ws")
 async def websocket_chat_endpoint(websocket: WebSocket) -> None:
-    """Handle real-time WebSocket connection for streaming RAG chat replies."""
+    """Handle real-time WebSocket connection for streaming RAG chat replies with API key check."""
     await websocket.accept()
+
+    # Validate API key if configured
+    if API_KEY:
+        query_key = websocket.query_params.get("api_key")
+        header_key = websocket.headers.get("x-api-key")
+        provided_key = (query_key or header_key or "").strip()
+
+        if provided_key != API_KEY:
+            logger.warning("WebSocket unauthorized: missing or invalid API key.")
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "code": "AUTH_REQUIRED",
+                    "message": "Blade blocked: Valid API key is required to access Zoro's dojo.",
+                }
+            )
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
+
     logger.info("Crewmate connected to Zoro's dojo via WebSocket.")
 
     total_docs = len(vectorstore.list_documents())
@@ -234,6 +346,7 @@ async def websocket_chat_endpoint(websocket: WebSocket) -> None:
             "assistant_name": ASSISTANT_NAME,
             "model_name": MODEL_NAME,
             "embed_model": EMBED_MODEL,
+            "provider": LLM_PROVIDER,
             "status": "ready",
             "total_documents": total_docs,
             "message": "Step aboard. Hand over your scrolls or ask your questions.",
@@ -283,14 +396,12 @@ async def websocket_chat_endpoint(websocket: WebSocket) -> None:
                         formatted_history.append({"role": role, "content": content})
 
                 try:
-                    # Stream response using RAG pipeline
                     token_gen, citations = await stream_rag_chat(
                         user_query=user_content,
                         history=formatted_history,
                         top_k=TOP_K,
                     )
 
-                    # Notify client streaming has started with citation sources
                     await websocket.send_json(
                         {
                             "type": "start",
@@ -309,7 +420,6 @@ async def websocket_chat_endpoint(websocket: WebSocket) -> None:
                             }
                         )
 
-                    # Send completion event with citations
                     await websocket.send_json(
                         {
                             "type": "done",
@@ -327,10 +437,10 @@ async def websocket_chat_endpoint(websocket: WebSocket) -> None:
                     await websocket.send_json({"type": "error", "message": err_msg})
 
                 except (httpx.ConnectError, ConnectionRefusedError, OSError) as err:
-                    logger.error("Ollama connection error: %s", err)
+                    logger.error("Connection error: %s", err)
                     err_msg = (
-                        f"Can't reach the training grounds at {OLLAMA_HOST}. "
-                        "Make sure your Ollama daemon is running (`ollama serve`)."
+                        f"Can't reach the backend at {OLLAMA_HOST}. "
+                        "Make sure your Ollama daemon is running (`ollama serve`) or configure GROQ_API_KEY."
                     )
                     await websocket.send_json({"type": "error", "message": err_msg})
 

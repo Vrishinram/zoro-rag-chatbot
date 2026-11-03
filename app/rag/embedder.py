@@ -98,3 +98,4 @@ class OllamaEmbedder:
 
 
 embedder = OllamaEmbedder()
+

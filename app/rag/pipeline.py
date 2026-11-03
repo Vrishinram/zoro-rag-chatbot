@@ -1,13 +1,21 @@
-"""RAG Pipeline combining ingestion, retrieval, prompt crafting, and streaming for Zoro."""
+"""RAG Pipeline combining ingestion, retrieval, prompt crafting, and streaming for Zoro.
+Supports local Ollama as well as cloud API keys (Groq / OpenAI) for users cloning from GitHub.
+"""
 
+import json
 import logging
 from pathlib import Path
 from typing import Any, AsyncGenerator, Dict, List, Tuple
+
+import httpx
 import ollama
 
 from app.config import (
+    GROQ_API_KEY,
+    LLM_PROVIDER,
     MODEL_NAME,
     OLLAMA_HOST,
+    OPENAI_API_KEY,
     SYSTEM_PROMPT,
     TEMPERATURE,
     TOP_K,
@@ -68,7 +76,6 @@ def build_rag_prompt_messages(
     citations: List[Dict[str, Any]] = []
 
     if total_docs_count > 0 and retrieved_chunks:
-        # Build context block
         context_parts: List[str] = []
         for idx, chunk in enumerate(retrieved_chunks):
             meta = chunk.get("metadata", {})
@@ -94,20 +101,16 @@ def build_rag_prompt_messages(
             "4. Stay in character: calm, stoic, loyal crewmate, direct and sharp."
         )
     elif total_docs_count > 0 and not retrieved_chunks:
-        # Documents exist but search returned nothing
         rag_instruction = (
             f"{SYSTEM_PROMPT}\n\n"
             "Note: The crew has scrolls and documents stored, but no matching records were found for this query. "
             "Tell the crewmate honestly that nothing in the archives speaks of this, but keep your stance sharp."
         )
     else:
-        # No documents have been uploaded yet
         rag_instruction = SYSTEM_PROMPT
 
-    # Assemble conversation messages
     messages: List[Dict[str, str]] = [{"role": "system", "content": rag_instruction}]
 
-    # Append valid history turns
     for h in history:
         role = h.get("role")
         content = h.get("content", "")
@@ -123,7 +126,7 @@ async def stream_rag_chat(
     history: List[Dict[str, str]],
     top_k: int = TOP_K,
 ) -> Tuple[AsyncGenerator[str, None], List[Dict[str, Any]]]:
-    """Retrieve relevant chunks and stream Zoro's RAG-grounded response."""
+    """Retrieve relevant chunks and stream Zoro's RAG response via local Ollama or Cloud API key."""
     total_docs = vectorstore.collection.count()
     retrieved_chunks: List[Dict[str, Any]] = []
 
@@ -134,23 +137,111 @@ async def stream_rag_chat(
         user_query, history, retrieved_chunks, total_docs
     )
 
-    client = ollama.AsyncClient(host=OLLAMA_HOST)
+    # 1. Cloud Groq Provider (Fast Llama 3.2 via API key)
+    if LLM_PROVIDER == "groq" and GROQ_API_KEY:
+        groq_model = "llama-3.2-3b-preview" if MODEL_NAME == "llama3.2" else MODEL_NAME
 
-    async def token_generator() -> AsyncGenerator[str, None]:
-        stream = await client.chat(
-            model=MODEL_NAME,
-            messages=messages,
-            options={"temperature": TEMPERATURE},
-            stream=True,
-        )
-        async for chunk in stream:
-            token = ""
-            if hasattr(chunk, "message") and hasattr(chunk.message, "content"):
-                token = chunk.message.content or ""
-            elif isinstance(chunk, dict) and "message" in chunk:
-                token = chunk["message"].get("content", "")
+        async def groq_token_generator() -> AsyncGenerator[str, None]:
+            async with httpx.AsyncClient(timeout=60.0) as http_client:
+                async with http_client.stream(
+                    "POST",
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {GROQ_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": groq_model,
+                        "messages": messages,
+                        "temperature": TEMPERATURE,
+                        "stream": True,
+                    },
+                ) as response:
+                    if response.status_code != 200:
+                        err_body = await response.aread()
+                        raise RuntimeError(
+                            f"Groq API error ({response.status_code}): {err_body.decode('utf-8', errors='ignore')}"
+                        )
+                    async for line in response.aiter_lines():
+                        line = line.strip()
+                        if not line or not line.startswith("data: "):
+                            continue
+                        data_str = line[6:]
+                        if data_str == "[DONE]":
+                            break
+                        try:
+                            data = json.loads(data_str)
+                            delta = data.get("choices", [{}])[0].get("delta", {})
+                            content = delta.get("content", "")
+                            if content:
+                                yield content
+                        except json.JSONDecodeError:
+                            pass
 
-            if token:
-                yield token
+        return groq_token_generator(), citations
 
-    return token_generator(), citations
+    # 2. Cloud OpenAI Provider
+    elif LLM_PROVIDER == "openai" and OPENAI_API_KEY:
+        openai_model = "gpt-4o-mini"
+
+        async def openai_token_generator() -> AsyncGenerator[str, None]:
+            async with httpx.AsyncClient(timeout=60.0) as http_client:
+                async with http_client.stream(
+                    "POST",
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {OPENAI_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": openai_model,
+                        "messages": messages,
+                        "temperature": TEMPERATURE,
+                        "stream": True,
+                    },
+                ) as response:
+                    if response.status_code != 200:
+                        err_body = await response.aread()
+                        raise RuntimeError(
+                            f"OpenAI error ({response.status_code}): {err_body.decode('utf-8', errors='ignore')}"
+                        )
+                    async for line in response.aiter_lines():
+                        line = line.strip()
+                        if not line or not line.startswith("data: "):
+                            continue
+                        data_str = line[6:]
+                        if data_str == "[DONE]":
+                            break
+                        try:
+                            data = json.loads(data_str)
+                            delta = data.get("choices", [{}])[0].get("delta", {})
+                            content = delta.get("content", "")
+                            if content:
+                                yield content
+                        except json.JSONDecodeError:
+                            pass
+
+        return openai_token_generator(), citations
+
+    # 3. Default: Local Ollama Provider
+    else:
+        client = ollama.AsyncClient(host=OLLAMA_HOST)
+
+        async def ollama_token_generator() -> AsyncGenerator[str, None]:
+            stream = await client.chat(
+                model=MODEL_NAME,
+                messages=messages,
+                options={"temperature": TEMPERATURE},
+                stream=True,
+            )
+            async for chunk in stream:
+                token = ""
+                if hasattr(chunk, "message") and hasattr(chunk.message, "content"):
+                    token = chunk.message.content or ""
+                elif isinstance(chunk, dict) and "message" in chunk:
+                    token = chunk["message"].get("content", "")
+
+                if token:
+                    yield token
+
+        return ollama_token_generator(), citations

@@ -64,6 +64,10 @@ chatbot/
 | `CHUNK_OVERLAP` | `100` | Overlap in characters between adjacent chunks |
 | `TOP_K` | `4` | Number of most relevant chunks to retrieve |
 | `MAX_UPLOAD_MB` | `20` | Maximum allowed file upload size in megabytes |
+| `API_KEY` | `""` | Optional access protection passkey for instances deployed from GitHub |
+| `LLM_PROVIDER` | `ollama` | Provider: `ollama`, `groq`, or `openai` |
+| `GROQ_API_KEY` | `""` | Optional Groq API key for cloud Llama 3.2 acceleration |
+| `OPENAI_API_KEY` | `""` | Optional OpenAI API key for OpenAI-compatible endpoints |
 | `TEMPERATURE` | `0.7` | Sampling temperature for the model |
 | `MAX_HISTORY` | `10` | Conversation history turns sent for context |
 | `ASSISTANT_NAME` | `Zoro` | Assistant persona name |
@@ -196,3 +200,43 @@ This verifies:
 - Honest admission when queries are not in the documents
 - Duplicate re-uploading replacing old chunks
 - Document deletion and cleanup
+
+---
+
+## 🗝️ Installing from GitHub: API Key Security & Cloud Mode
+
+For users who clone or deploy Zoro from GitHub onto public servers, networks, or non-GPU machines:
+
+### 1. Protecting Your Dojo with an API Key
+If you are hosting your instance on a VPS or network where you don't want unauthorized users chatting or uploading files:
+1. In your `.env` file, set:
+   ```env
+   API_KEY=your_secret_passkey
+   ```
+2. Any HTTP endpoint (`/api/documents`, `/api/documents/upload`, `/api/status`) and WebSocket connection (`/ws`) will now require authentication via:
+   - Header: `X-API-Key: your_secret_passkey`
+   - Or URL query: `?api_key=your_secret_passkey`
+3. In the UI, click the **🗝️ KEY** button in the header (or enter the key in the auto-prompt) to save your passkey in browser `localStorage`.
+
+### 2. Cloud Fallback Mode (No GPU Needed)
+If you don't have a GPU or want blistering-fast cloud inference:
+1. Set in `.env`:
+   ```env
+   LLM_PROVIDER=groq
+   GROQ_API_KEY=gsk_your_groq_api_key_here
+   ```
+2. Zoro will stream Llama 3.2 instantly from Groq Cloud while continuing to use local ChromaDB and `nomic-embed-text` for embeddings.
+
+---
+
+## ⚔️ Zoro Lore Dossier & Swords Specifications
+
+Click the **`剣` (Sword)** button or the **header crest** in the app to open the **Zoro Character Dossier Modal**, detailing:
+
+- **Bounty**: ฿ 1,111,000,000 ("King of Hell")
+- **The Three Katanas (Santoryu)**:
+  - **Wado Ichimonji (和道一文字)**: Great Grade (大業物). Inherited from Kuina; held in teeth during Santoryu.
+  - **Sandai Kitetsu (三代鬼徹)**: Grade Blade (業物). Cursed blade from Kozuki Sukiyaki acquired in Loguetown.
+  - **Enma (閻魔)**: Great Grade (大業物). Shimotsuki Kozaburo's masterpiece from Kozuki Oden. Cuts through to the bottom of hell and unleashes blazing emerald Conqueror's Haki.
+- **Signature Katas**: *Rengoku Oni Giri*, *Kiki Kyutoryu: Asura*, *Sanzen Sekai*, and *King of Hell, Three-Sword Serpent*.
+- **The Creed**: *"Nothing Happened"* — unshakeable loyalty to the captain's dream.

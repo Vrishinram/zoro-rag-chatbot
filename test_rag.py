@@ -57,6 +57,7 @@ def test_rag_system():
     try:
         # Test document upload
         print(f"\nUploading scroll: {excel_path.name}...")
+        initial_base_count = vectorstore.collection.count()
         with open(excel_path, "rb") as f:
             upload_res = client.post(
                 "/api/documents/upload",
@@ -144,7 +145,8 @@ def test_rag_system():
         print("\n--- Testing Document Deletion ---")
         del_res = client.delete(f"/api/documents/{excel_path.name}")
         assert del_res.status_code == 200
-        assert vectorstore.collection.count() == 0, "Chunks were not deleted"
+        assert vectorstore.collection.count() == initial_base_count, f"Chunks were not deleted! Expected {initial_base_count}, got {vectorstore.collection.count()}"
+        assert not any(d["file_name"] == excel_path.name for d in vectorstore.list_documents()), "Document still listed in archives"
         print("[OK] Document deleted and chunks cleared from ChromaDB.")
         
         print("\n=== ALL RAG TESTS PASSED! SANTORYU STYLE [ZORO RAG READY] ===")
