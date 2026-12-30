@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:090D1F,50:1E3A8A,100:06B6D4&height=210&section=header&text=ZORO%20RAG%20Dojo&fontSize=50&fontColor=FFFFFF&fontAlignY=38&desc=100%25%20Local%20FastAPI%20%2B%20Ollama%20%2B%20ChromaDB%20RAG%20Chatbot&descAlignY=58&descSize=16" width="100%" alt="ZORO RAG Dojo Banner"/>
+<img src="docs/banner.svg" width="100%" alt="ZORO RAG Dojo Banner"/>
 
 <p>
   <strong>A real-time, privacy-first RAG chatbot inspired by Roronoa Zoro — powered by FastAPI, WebSockets, Ollama (<code>llama3.2</code> + <code>nomic-embed-text</code>), and persistent ChromaDB vector memory.</strong>
@@ -145,6 +145,6 @@ zoro-rag-chatbot/
   <a href="https://portfolio-vrishinrams-projects.vercel.app"><img src="https://img.shields.io/badge/Portfolio-00D4AA?style=for-the-badge&logo=googlechrome&logoColor=black" alt="Portfolio"/></a>
 </p>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:090D1F,50:1E3A8A,100:06B6D4&height=90&section=footer" width="100%" alt="Footer Wave"/>
+<img src="docs/footer.svg" width="100%" alt="Footer Wave"/>
 
 </div>
